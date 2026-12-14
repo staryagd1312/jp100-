@@ -1,1 +1,60 @@
-<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CWL CHESS</title><link rel="stylesheet" href="style.css?v=3"></head><body><header><div><small>CWL / CHESSMATE AI</small><h1>CHESS<span> CONTROL</span></h1></div><b id="status">ŁADOWANIE AI</b></header><main><section><div class="heading"><b>SZACHOWNICA</b><span id="turn"></span></div><div class="wrap"><div id="ranks"></div><div id="board"></div><div id="files"></div></div><div class="buttons"><button id="undo">↶ Cofnij</button><button id="flip">⇅ Obróć</button><button id="reset">Nowa partia</button></div></section><aside><section><div class="heading"><b>STOCKFISH</b><small id="depth">GŁĘBOKOŚĆ: —</small></div><div class="metrics"><div><small>OCENA POZYCJI</small><strong id="evaluation">0.00</strong></div><div><small>NAJLEPSZY RUCH</small><strong id="bestMove">—</strong></div></div><p id="message">Wczytaj partię lub ustaw pozycję.</p><button id="analyze">Analizuj pozycję</button><small class="note">Do analizy zakończonych partii i treningu, nie do pomocy podczas gry online.</small></section><section><h3>HISTORIA RUCHÓW</h3><div id="history"></div></section><section><h3>IMPORT PGN</h3><textarea id="pgn" placeholder="Wklej PGN z Chess.com"></textarea><button id="import">Wczytaj partię PGN</button></section></aside></main><footer>CWL CHESS / 2026</footer><script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script><script src="script.js?v=3"></script></body></html>
+<link rel="stylesheet" href="style.css" />
+<div class="app">
+  <header>
+    <div class="brand">
+      <span class="logo">♞</span>
+      <div>
+        <h1>ChessMate <span>AI</span></h1>
+        <small>YOUR PERSONAL CHESS ANALYST</small>
+      </div>
+    </div>
+    <div class="status" id="status">ŁADOWANIE AI...</div>
+  </header>
+  <main>
+    <div class="section-title">
+      <span>♟ TWOJA SZACHOWNICA</span>
+      <span id="turn">Ruch białych</span>
+    </div>
+    <div class="board-wrap">
+      <div class="coordinates" id="ranks"></div>
+      <div id="board" class="board"></div>
+      <div class="files" id="files"></div>
+    </div>
+    <div class="buttons">
+      <button id="undo">↶ Cofnij</button>
+      <button id="flip">⇅ Obróć</button>
+      <button id="reset" class="gold">Nowa partia</button>
+    </div>
+    <section class="analysis">
+      <div class="analysis-heading">
+        <span>ANALIZA POZYCJI (STOCKFISH)</span>
+        <span class="engine" id="depth">GŁĘBOKOŚĆ: —</span>
+      </div>
+      <div class="evaluation">
+        <div>
+          <small>OCENA POZYCJI</small>
+          <strong id="evaluation">0.00</strong>
+        </div>
+        <div class="best">
+          <small>NAJLEPSZY RUCH AI</small>
+          <strong id="bestMove">—</strong>
+        </div>
+      </div>
+      <p id="message">Wybierz figurę na szachownicy lub wklej PGN z Chess.com.</p>
+      <button id="analyze" class="analyze">Analizuj pozycję AI</button>
+      <p class="disclaimer">Analiza działa lokalnie na Twoim iPhonie dzięki silnikowi Stockfish.js. Używaj wyłącznie do analizy zakończonych partii.</p>
+    </section>
+    <section class="history">
+      <h3>HISTORIA RUCHÓW</h3>
+      <div id="history">Brak ruchów</div>
+    </section>
+    <section class="import">
+      <h3>IMPORT PARTII PGN (CHESS.COM)</h3>
+      <textarea id="pgn" placeholder="Wklej tutaj zapis partii PGN skopiowany z Chess.com..."></textarea>
+      <button id="import">Wczytaj partię PGN</button>
+    </section>
+  </main>
+  <footer>CHESSMATE AI · VERSION 2.0 (STOCKFISH)</footer>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script src="script.js"></script>
