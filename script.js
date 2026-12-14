@@ -1,11 +1,243 @@
-'use strict';
-const $=id=>document.getElementById(id), game=typeof Chess==='undefined'?null:new Chess();
-const symbols={w:'♔♕♖♗♘♙',b:'♚♛♜♝♞♟'};let selected=null,possible=[],flipped=false,engine=null,ready=false,busy=false,queued=null,active=null;
-function render(){if(!game)return;const order=flipped?[7,6,5,4,3,2,1,0]:[0,1,2,3,4,5,6,7],state=game.board(),hist=game.history({verbose:true}),last=hist[hist.length-1];$('board').replaceChildren();$('ranks').replaceChildren();$('files').replaceChildren();for(const r of order){const rank=document.createElement('span');rank.textContent=8-r;$('ranks').append(rank);for(const c of order){const name='abcdefgh'[c]+(8-r),p=state[r][c],el=document.createElement('div');el.className='square '+((r+c)%2?'dark':'light');if(selected===name)el.classList.add('selected');if(possible.includes(name))el.classList.add('possible');if(last&&(last.from===name||last.to===name))el.classList.add('last');if(p){el.textContent=symbols[p.color]['kqrbnp'.indexOf(p.type)];el.classList.add(p.color==='w'?'white-piece':'black-piece')}el.onclick=()=>clickSquare(name);el.style.left=(order.indexOf(c)*12.5)+'%';el.style.top=(order.indexOf(r)*12.5)+'%';$('board').append(el)}}for(const c of order){const f=document.createElement('span');f.textContent='abcdefgh'[c];$('files').append(f)}$('turn').textContent=game.in_checkmate()?'MAT':game.in_draw()?'REMIS':(game.turn()==='w'?'Ruch białych':'Ruch czarnych')+(game.in_check()?' • SZACH':'');$('history').textContent=game.history().map((m,i)=>(i%2?'':(Math.floor(i/2)+1)+'. ')+m).join(' ')||'Brak ruchów'}
-function invalidate(){queued=null;active=null;if(busy)engine.postMessage('stop');$('evaluation').textContent='—';$('bestMove').textContent='—';$('depth').textContent='GŁĘBOKOŚĆ: —'}
-function changed(){selected=null;possible=[];invalidate();render();if(ready)analyze()}
-function clickSquare(name){if(selected&&possible.includes(name)){const moves=game.moves({square:selected,verbose:true});let promotion='q';if(moves.some(m=>m.to===name&&m.promotion)){promotion=(prompt('Promocja: q, r, b, n','q')||'q').toLowerCase();if(!['q','r','b','n'].includes(promotion))return}if(game.move({from:selected,to:name,promotion})){changed();return}}const p=game.get(name);selected=p&&p.color===game.turn()?name:null;possible=selected?game.moves({square:selected,verbose:true}).map(m=>m.to):[];render()}
-function startSearch(){if(!ready||busy||!queued)return;active=queued;queued=null;busy=true;engine.postMessage('position fen '+active.fen);engine.postMessage('go depth 14')}
-function analyze(){if(!ready){$('message').textContent='Silnik niedostępny lub jeszcze się ładuje.';return}if(game.game_over()){$('message').textContent='Partia zakończona. Cofnij ruch, aby analizować.';return}queued={fen:game.fen(),sign:game.turn()==='w'?1:-1};$('bestMove').textContent='Myślę…';$('message').textContent='Analiza pozycji…';if(busy){active=null;engine.postMessage('stop')}else startSearch()}
-async function init(){try{const response=await fetch('https://cdn.jsdelivr.net/npm/stockfish@10.0.2/src/stockfish.js');if(!response.ok)throw Error('HTTP '+response.status);const url=URL.createObjectURL(new Blob([await response.text()],{type:'application/javascript'}));engine=new Worker(url);URL.revokeObjectURL(url);const timeout=setTimeout(()=>{if(!ready)$('status').textContent='AI NIE ODPOWIADA'},15000);engine.onerror=()=>{ready=false;busy=false;$('status').textContent='BŁĄD AI'};engine.onmessage=e=>{for(const line of String(e.data).split('\n')){if(line.trim()==='uciok'){clearTimeout(timeout);ready=true;$('status').textContent='AI GOTOWE';analyze()}if(active&&active.fen===game.fen()){const d=line.match(/depth (\d+)/),s=line.match(/score (cp|mate) (-?\d+)/);if(d&&s){$('depth').textContent='GŁĘBOKOŚĆ: '+d[1];const n=Number(s[2])*active.sign;$('evaluation').textContent=s[1]==='mate'?(n<0?'-':'')+'M'+Math.abs(n):(n>0?'+':'')+(n/100).toFixed(2)}if(line.startsWith('bestmove ')){const m=line.split(' ')[1];$('bestMove').textContent=/^[a-h][1-8][a-h][1-8]/.test(m)?m.slice(0,2)+' → '+m.slice(2):'—';$('message').textContent='Analiza zakończona.'}}if(line.startsWith('bestmove ')){busy=false;active=null;startSearch()}}};engine.postMessage('uci')}catch(e){$('status').textContent='BRAK AI';$('message').textContent='Silnik niedostępny: '+e.message}}
-if(game){$('undo').onclick=()=>{game.undo();changed()};$('reset').onclick=()=>{game.reset();changed()};$('flip').onclick=()=>{flipped=!flipped;render()};$('analyze').onclick=analyze;$('import').onclick=()=>{const text=$('pgn').value.trim(),test=new Chess();if(!text||!test.load_pgn(text)){$('message').textContent='Nieprawidłowy PGN.';return}game.load_pgn(text);changed()};render();init()}else $('status').textContent='BRAK CHESS.JS';
+console.log("ChessMate AI: start script.js");
+
+const game = typeof Chess !== "undefined" ? new Chess() : null;
+const boardEl = document.getElementById("board");
+const ranksEl = document.getElementById("ranks");
+const filesEl = document.getElementById("files");
+const statusEl = document.getElementById("status");
+const evalEl = document.getElementById("evaluation");
+const bestMoveEl = document.getElementById("bestMove");
+const messageEl = document.getElementById("message");
+const depthEl = document.getElementById("depth");
+
+const symbols = {
+  w: { k: "♔", q: "♕", r: "♖", b: "♗", n: "♘", p: "♙" },
+  b: { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" }
+};
+
+let selectedSquare = null;
+let possibleMoves = [];
+let flipped = false;
+let stockfish = null;
+let isEngineReady = false;
+
+async function initStockfish() {
+  const timeoutId = setTimeout(() => {
+    if (!isEngineReady) {
+      statusEl.textContent = "BRAK AI";
+      messageEl.textContent = "Stockfish nie odpowiedział w 5 s. Plansza i PGN działają bez silnika.";
+    }
+  }, 5000);
+
+  try {
+    const response = await fetch("https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js");
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const scriptText = await response.text();
+    const blob = new Blob([scriptText], { type: "application/javascript" });
+    stockfish = new Worker(URL.createObjectURL(blob));
+
+    stockfish.onerror = (err) => {
+      clearTimeout(timeoutId);
+      statusEl.textContent = "BŁĄD AI";
+      messageEl.textContent = "Błąd Web Workera Stockfisha: " + (err.message || "sprawdź konsolę.");
+    };
+
+    stockfish.onmessage = (event) => {
+      const line = typeof event.data === "string" ? event.data : "";
+      if (line === "uciok") {
+        clearTimeout(timeoutId);
+        isEngineReady = true;
+        statusEl.textContent = "AI GOTOWE";
+        statusEl.style.borderColor = "#4caf50";
+        statusEl.style.color = "#81c784";
+        messageEl.textContent = "Silnik Stockfish gotowy. Kliknij figurę, wklej PGN lub wciśnij Analizuj pozycję AI.";
+      }
+      if (line.includes("score cp") || line.includes("score mate")) {
+        const depthMatch = line.match(/depth (\d+)/);
+        if (depthMatch) depthEl.textContent = `GŁĘBOKOŚĆ: ${depthMatch[1]}`;
+        const turnMultiplier = game && game.turn() === "w" ? 1 : -1;
+        if (line.includes("score mate")) {
+          const mateMatch = line.match(/score mate (-?\d+)/);
+          if (mateMatch) {
+            const mateIn = parseInt(mateMatch[1], 10) * turnMultiplier;
+            evalEl.textContent = `M${Math.abs(mateIn)}`;
+          }
+        } else {
+          const cpMatch = line.match(/score cp (-?\d+)/);
+          if (cpMatch) {
+            const score = (parseInt(cpMatch[1], 10) / 100) * turnMultiplier;
+            evalEl.textContent = (score > 0 ? "+" : "") + score.toFixed(2);
+          }
+        }
+      }
+      if (line.startsWith("bestmove")) {
+        const best = line.split(" ")[1];
+        if (best && best !== "(none)") {
+          const from = best.slice(0, 2);
+          const to = best.slice(2, 4);
+          bestMoveEl.textContent = `${from} → ${to}`;
+          messageEl.textContent = `AI sugeruje ruch z ${from} na ${to}.`;
+        }
+      }
+    };
+
+    stockfish.postMessage("uci");
+  } catch (err) {
+    clearTimeout(timeoutId);
+    statusEl.textContent = "TRYB OFFLINE";
+    messageEl.textContent = "Nie udało się pobrać Stockfisha (" + err.message + "). Działa sama szachownica.";
+  }
+}
+
+function analyzePosition() {
+  if (!game) return;
+  if (!isEngineReady || !stockfish) {
+    messageEl.textContent = "Silnik AI jeszcze się uruchamia lub jest niedostępny.";
+    return;
+  }
+  if (game.game_over()) {
+    messageEl.textContent = "Partia jest już zakończona.";
+    return;
+  }
+  bestMoveEl.textContent = "Myślę...";
+  messageEl.textContent = "Stockfish analizuje pozycję...";
+  stockfish.postMessage("stop");
+  stockfish.postMessage(`position fen ${game.fen()}`);
+  stockfish.postMessage("go depth 14");
+}
+
+function render() {
+  if (!game || !boardEl || !ranksEl || !filesEl) return;
+  boardEl.innerHTML = "";
+  ranksEl.innerHTML = "";
+  filesEl.innerHTML = "";
+
+  const boardState = game.board();
+  const rowOrder = flipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
+  const colOrder = flipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
+  const history = game.history({ verbose: true });
+  const lastMove = history.length ? history[history.length - 1] : null;
+
+  rowOrder.forEach((r) => {
+    const rankLabel = document.createElement("span");
+    rankLabel.textContent = 8 - r;
+    ranksEl.appendChild(rankLabel);
+
+    colOrder.forEach((c) => {
+      const sqName = "abcdefgh"[c] + (8 - r);
+      const piece = boardState[r][c];
+      const square = document.createElement("div");
+      square.className = "square " + ((r + c) % 2 === 0 ? "light" : "dark");
+      if (selectedSquare === sqName) square.classList.add("selected");
+      if (possibleMoves.includes(sqName)) square.classList.add("possible");
+      if (lastMove && (lastMove.from === sqName || lastMove.to === sqName)) square.classList.add("last");
+      if (piece) {
+        square.textContent = symbols[piece.color][piece.type];
+        square.classList.add(piece.color === "w" ? "white-piece" : "black-piece");
+      }
+      square.addEventListener("click", () => handleSquareClick(sqName));
+      boardEl.appendChild(square);
+    });
+  });
+
+  colOrder.forEach((c) => {
+    const fileLabel = document.createElement("span");
+    fileLabel.textContent = "abcdefgh"[c];
+    filesEl.appendChild(fileLabel);
+  });
+
+  const turnText = document.getElementById("turn");
+  if (game.in_checkmate()) turnText.textContent = "MAT! Koniec gry";
+  else if (game.in_draw()) turnText.textContent = "REMIS";
+  else turnText.textContent = (game.turn() === "w" ? "Ruch białych" : "Ruch czarnych") + (game.in_check() ? " (SZACH!)" : "");
+
+  const pgnMoves = game.history();
+  document.getElementById("history").textContent = pgnMoves.length
+    ? pgnMoves.map((m, i) => `${i % 2 === 0 ? Math.floor(i / 2) + 1 + ". " : ""}${m}`).join(" ")
+    : "Brak ruchów";
+}
+
+function handleSquareClick(sqName) {
+  if (!game) return;
+  if (selectedSquare) {
+    const move = game.move({ from: selectedSquare, to: sqName, promotion: "q" });
+    if (move) {
+      selectedSquare = null;
+      possibleMoves = [];
+      render();
+      analyzePosition();
+      return;
+    }
+  }
+  const piece = game.get(sqName);
+  if (piece && piece.color === game.turn()) {
+    selectedSquare = sqName;
+    possibleMoves = game.moves({ square: sqName, verbose: true }).map((m) => m.to);
+  } else {
+    selectedSquare = null;
+    possibleMoves = [];
+  }
+  render();
+}
+
+document.getElementById("undo").onclick = () => {
+  if (!game) return;
+  game.undo();
+  selectedSquare = null;
+  possibleMoves = [];
+  render();
+  analyzePosition();
+};
+
+document.getElementById("reset").onclick = () => {
+  if (!game) return;
+  game.reset();
+  selectedSquare = null;
+  possibleMoves = [];
+  evalEl.textContent = "0.00";
+  bestMoveEl.textContent = "—";
+  depthEl.textContent = "GŁĘBOKOŚĆ: —";
+  messageEl.textContent = "Rozpoczęto nową partię.";
+  render();
+};
+
+document.getElementById("flip").onclick = () => {
+  flipped = !flipped;
+  render();
+};
+
+document.getElementById("analyze").onclick = analyzePosition;
+
+document.getElementById("import").onclick = () => {
+  if (!game) return;
+  const pgnText = document.getElementById("pgn").value.trim();
+  if (!pgnText) {
+    messageEl.textContent = "Najpierw wklej tekst PGN w pole powyżej.";
+    return;
+  }
+  if (game.load_pgn(pgnText)) {
+    selectedSquare = null;
+    possibleMoves = [];
+    render();
+    messageEl.textContent = "Partia wczytana! Możesz cofać ruchy przyciskiem 'Cofnij' i sprawdzać oceny AI.";
+    analyzePosition();
+  } else {
+    messageEl.textContent = "Błąd: nieprawidłowy format PGN.";
+  }
+};
+
+function startApp() {
+  if (!game) {
+    statusEl.textContent = "BRAK CHESS.JS";
+    messageEl.textContent = "Nie załadowano biblioteki chess.js.";
+    return;
+  }
+  render();
+  initStockfish();
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", startApp);
+} else {
+  startApp();
+}
