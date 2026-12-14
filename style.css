@@ -44,3 +44,49 @@
     align-items: center;
     justify-content: center;
 }
+/* CWL CHESS - PERMANENT BOARD FIX */
+
+#board {
+    display: grid !important;
+    grid-template-columns: repeat(8, 12.5%) !important;
+    grid-template-rows: repeat(8, 12.5%) !important;
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 1 / 1 !important;
+    min-height: 0 !important;
+    gap: 0 !important;
+    padding: 0 !important;
+    overflow: hidden;
+    box-sizing: border-box;
+    container-type: inline-size;
+}
+
+#board > .square {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    aspect-ratio: 1 / 1 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    line-height: 1 !important;
+    font-size: 9cqw !important;
+    box-sizing: border-box !important;
+    overflow: hidden;
+}
+
+#ranks {
+    display: grid !important;
+    grid-template-rows: repeat(8, 1fr) !important;
+    align-items: center;
+}
+
+#files {
+    display: grid !important;
+    grid-template-columns: repeat(8, 1fr) !important;
+    text-align: center;
+}
