@@ -1,1 +1,46 @@
 *{box-sizing:border-box}body{margin:0;background:#080b09;color:#e3eee5;font:15px system-ui,sans-serif;background-image:linear-gradient(#14201955 1px,transparent 1px),linear-gradient(90deg,#14201955 1px,transparent 1px);background-size:32px 32px}header,main,footer{max-width:1180px;margin:auto;padding:24px}header,.heading,.buttons,.metrics{display:flex;align-items:center;justify-content:space-between;gap:12px}h1{margin:4px 0;font-size:clamp(24px,4vw,44px);letter-spacing:-2px}h1 span,strong,#status{color:#39ff14}small,footer{color:#9caea0;letter-spacing:1px}#status{border:1px solid #39ff14;padding:9px;font-size:11px}main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;align-items:start}section{background:#101712;border:1px solid #294331;padding:18px;border-radius:12px;margin-bottom:16px}.heading{margin-bottom:16px;font-size:12px}.wrap{display:grid;grid-template-columns:20px 1fr;grid-template-rows:auto 20px}#board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:2px solid #42634a}#ranks,#files{display:grid;color:#a8b9ac;font-size:11px;text-align:center;align-items:center}#ranks{grid-template-rows:repeat(8,1fr)}#files{grid-column:2;grid-template-columns:repeat(8,1fr)}.square{display:grid;place-items:center;position:relative;font-size:clamp(20px,5vw,54px);cursor:pointer;line-height:1;user-select:none;min-width:0}.light{background:#b4c9ad}.dark{background:#42694c}.white-piece{color:#fff;text-shadow:0 1px 3px #000}.black-piece{color:#101510;text-shadow:0 1px 1px #fff5}.last{box-shadow:inset 0 0 0 3px #d6dc52}.selected{box-shadow:inset 0 0 0 4px #39ff14}.possible:after{content:'';position:absolute;width:24%;aspect-ratio:1;border-radius:50%;background:#39ff14aa;pointer-events:none}button{background:#17291b;color:#b9ffad;border:1px solid #42634a;border-radius:7px;padding:12px;cursor:pointer;font-weight:700}button:hover{border-color:#39ff14}#analyze,#import{width:100%;background:#39ff14;color:#081008}.buttons{margin-top:12px}.buttons button{flex:1}.metrics>div{flex:1;background:#080e09;padding:14px;border:1px solid #294331}.metrics strong{display:block;font-size:26px;margin-top:8px}.note{display:block;margin-top:12px;letter-spacing:0}textarea{width:100%;min-height:110px;background:#080e09;color:white;border:1px solid #42634a;padding:12px;margin-bottom:10px}#history{max-height:150px;overflow:auto;line-height:1.8}h3{font-size:13px;margin-top:0}footer{text-align:center}@media(max-width:720px){main{grid-template-columns:1fr;padding:12px}header{padding:16px}section{padding:12px}.square{font-size:clamp(22px,8vw,52px)}}
+/* CWL CHESS - BOARD FIX */
+
+.board {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-rows: repeat(8, minmax(0, 1fr));
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    gap: 0;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+.square {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    margin: 0;
+    line-height: 1;
+    box-sizing: border-box;
+}
+
+.ranks,
+.coordinates {
+    display: grid;
+    grid-template-rows: repeat(8, minmax(0, 1fr));
+}
+
+.files {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+
+.coordinates span,
+.files span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
